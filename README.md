@@ -60,7 +60,7 @@ To edit: Tampermonkey icon → **Dashboard** → click the script name. Everythi
 
 | Marker | Where | What |
 |---|---|---|
-| **[A]** | `@match` line in the header | Your ServiceNow instance |
+| **[A]** | `@match` line in the header (explained in the comment right below the header) | Your ServiceNow instance – the default works for any `*.service-now.com` instance |
 | **[B1]–[B8]** | `CONFIG` block at the top of the code | All other settings |
 
 Nothing below the `end of configuration` line needs changing for normal use. Save with `Ctrl/Cmd + S` and reload the dashboard.
@@ -90,6 +90,8 @@ Objects (`USER_FIELD`, `DISPLAY_ONLY_FIELD`, `COLORS`) are merged key by key, so
 ```
 
 The default works for every `*.service-now.com` instance. To limit it to yours, write e.g. `https://yourcompany.service-now.com/$pa_dashboard.do*`. If your instance uses a custom domain, put that domain here. Keep `/$pa_dashboard.do*` at the end.
+
+> ⚠️ Don't add comment lines inside the `// ==UserScript==` … `// ==/UserScript==` block. Tampermonkey only accepts `// @key value` lines there, and anything else can stop it from reading `@match`, so the script silently never runs.
 
 ### [B1] `DASHBOARD_IDS` – which dashboards
 
