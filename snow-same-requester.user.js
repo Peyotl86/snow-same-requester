@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.5.2
+// @version      1.5.3
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK, coloured by "my groups" vs "other groups".
 // @author       Peyotl86
 // @match        https://*.service-now.com/*pa_dashboard.do*
 // @grant        none
 // @run-at       document-idle
+// @updateURL    https://raw.githubusercontent.com/Peyotl86/snow-same-requester/main/snow-same-requester.user.js
+// @downloadURL  https://raw.githubusercontent.com/Peyotl86/snow-same-requester/main/snow-same-requester.user.js
 // ==/UserScript==
 
 // [A] INSTANCE: the @match line above decides where the script runs.
