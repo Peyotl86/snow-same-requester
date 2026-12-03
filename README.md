@@ -53,6 +53,14 @@ The script only **reads** data through the ServiceNow Table API, using your exis
 
 **Check it works:** the widget should get a **Requested by** column, and requesters with other open tickets get a `▸ N more` button under their name.
 
+### Updating
+
+The script carries `@updateURL` / `@downloadURL` pointing at this repo, so Tampermonkey picks up new versions on its own (by default once a day). To update right away: Tampermonkey icon → **Dashboard** → **Installed Userscripts** → click the date in the *Last updated* column of this script, or open the raw script link above and click **Update**.
+
+> GitHub caches raw files for a few minutes. If Tampermonkey still offers the old version right after a release, wait ~5 minutes or install from the commit-specific link shown on the commit page.
+
+Settings you stored in [personal settings](#personal-settings-without-editing-the-script-recommended) are kept across updates; edits made directly in the script are not.
+
 ---
 
 ## Configuration
@@ -156,7 +164,7 @@ Hex colours for the *In my groups* section (green), the *Other groups* section (
 
 - Works only on **classic** `$pa_dashboard.do` dashboards. A ServiceNow upgrade or a switch to Platform Analytics dashboards can change the page structure and break the script.
 - Grouping works **within the current page** of the widget. If the list is paginated, rows on different pages aren't grouped together.
-- "My groups" = all groups your user is a member of (`sys_user_grmember`). If you're in many groups, most tickets will be green.
+- "My groups" = all groups your user is a member of (`sys_user_grmember`). If you're in many groups, most tickets will land in the *In my groups* section.
 - Not an official ServiceNow customization. For a team-wide or long-term solution, consider a server-side alternative (a common "customer user" field on `task` plus a related list or report).
 
 ## Troubleshooting
@@ -167,3 +175,14 @@ Hex colours for the *In my groups* section (green), the *Other groups* section (
 | Column appears, buttons show `!` | Hover the `!` to see the error. Usually `HTTP 403`: your account isn't allowed to read that table or use the REST API. |
 | Some rows have no requester | That ticket type isn't in `USER_FIELD` / `DISPLAY_ONLY_FIELD`, or the field name is wrong for your instance. |
 | Browser console | `F12` → Console, filter for `[same-user]`. You should see `[same-user] loaded on /$pa_dashboard.do`; if not, Tampermonkey isn't injecting the script (check `@match`, **Allow User Scripts**, script enabled). |
+
+## Changelog
+
+| Version | Changes |
+|---|---|
+| 1.6.0 | Button moved under the requester's name and hidden when there's nothing else open; readable label (`▸ 3 more · 1 in other group`) with a hover list; Account kept on one line (`ONE_LINE_COLUMNS`); expanded panel split into *In my groups* / *Other groups* sections with type tag, age and orange *Unassigned*. |
+| 1.5.3 | `@updateURL` / `@downloadURL` added. |
+| 1.5.2 | `@match` without `$` so Tampermonkey injects into the dashboard frame; `[same-user] loaded` console message. |
+| 1.5.1 | Comment moved out of the metadata block (it stopped Tampermonkey from reading `@match`). |
+| 1.5.0 | Personal settings via `localStorage`, kept across updates. |
+| 1.4.0 | First public version: grouping by requester, *Requested by* column, expand button with *my groups* / *other groups*. |
