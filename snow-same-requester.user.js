@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.5.1
+// @version      1.5.2
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK, coloured by "my groups" vs "other groups".
 // @author       Peyotl86
-// @match        https://*.service-now.com/$pa_dashboard.do*
+// @match        https://*.service-now.com/*pa_dashboard.do*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
@@ -12,14 +12,17 @@
 // [A] INSTANCE: the @match line above decides where the script runs.
 //     The default covers every https://<name>.service-now.com instance – no change needed.
 //     Only change it if your instance uses a custom domain, e.g.
-//     // @match        https://servicenow.example.com/$pa_dashboard.do*
-//     Keep the /$pa_dashboard.do* part. Don't put other comment lines inside the
+//     // @match        https://servicenow.example.com/*pa_dashboard.do*
+//     Keep the /*pa_dashboard.do* part (no "$" – Tampermonkey doesn't match it reliably). Don't put other comment lines inside the
 //     ==UserScript== block – Tampermonkey only accepts "// @key value" lines there.
 
 (function (win, doc) {
   'use strict';
   if (win.__snowSameUser) return;
   win.__snowSameUser = true;
+  // the dashboard itself is the inner frame ($pa_dashboard.do); the outer Next Experience shell has nothing to do
+  if (!/pa_dashboard\.do$/.test(win.location.pathname)) return;
+  console.info('[same-user] loaded on', win.location.pathname);
 
   // ╔══════════════════════════════════════════════════════════════════════╗
   // ║  [B] CONFIGURATION – everything you may need to change is in here.   ║

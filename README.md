@@ -86,10 +86,10 @@ Objects (`USER_FIELD`, `DISPLAY_ONLY_FIELD`, `COLORS`) are merged key by key, so
 ### [A] Instance – `@match`
 
 ```js
-// @match        https://*.service-now.com/$pa_dashboard.do*
+// @match        https://*.service-now.com/*pa_dashboard.do*
 ```
 
-The default works for every `*.service-now.com` instance. To limit it to yours, write e.g. `https://yourcompany.service-now.com/$pa_dashboard.do*`. If your instance uses a custom domain, put that domain here. Keep `/$pa_dashboard.do*` at the end.
+The default works for every `*.service-now.com` instance. To limit it to yours, write e.g. `https://yourcompany.service-now.com/*pa_dashboard.do*`. If your instance uses a custom domain, put that domain here. Keep `/*pa_dashboard.do*` at the end, and don't use a `$` in the pattern (Tampermonkey doesn't match it reliably).
 
 > ⚠️ Don't add comment lines inside the `// ==UserScript==` … `// ==/UserScript==` block. Tampermonkey only accepts `// @key value` lines there, and anything else can stop it from reading `@match`, so the script silently never runs.
 
@@ -161,4 +161,4 @@ Hex colours for *my groups* (green), *other groups* (orange) and the grouping fr
 | Nothing appears | Tampermonkey enabled? **Allow User Scripts** on? Script enabled in the Tampermonkey dashboard? Does `@match` cover your URL? Does the widget title match `WIDGET_TITLE` exactly? Is the dashboard ID in `DASHBOARD_IDS` (or the list empty)? |
 | Column appears, all buttons show `!` | Hover the `!` to see the error. Usually `HTTP 403`: your account isn't allowed to read that table or use the REST API. |
 | Some rows have no requester | That ticket type isn't in `USER_FIELD` / `DISPLAY_ONLY_FIELD`, or the field name is wrong for your instance. |
-| Browser console | `F12` → Console, filter for `[same-user]`. |
+| Browser console | `F12` → Console, filter for `[same-user]`. You should see `[same-user] loaded on /$pa_dashboard.do`; if not, Tampermonkey isn't injecting the script (check `@match`, **Allow User Scripts**, script enabled). |
