@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.5.3
+// @version      1.6.0
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK, coloured by "my groups" vs "other groups".
 // @author       Peyotl86
 // @match        https://*.service-now.com/*pa_dashboard.do*
@@ -58,6 +58,10 @@
     COLUMN_TITLE: 'Requested by',
     COLUMN_AFTER: 'company',
 
+    // [B5b] Columns kept on ONE line (cut with "…", full text on hover): field name -> max width in px.
+    //       Use {} to leave all columns as ServiceNow shows them.
+    ONE_LINE_COLUMNS: { company: 170 },
+
     // [B6] Requesters that are system / technical contacts – never get a button.
     EXCLUDE_USER_NAMES: ['Event Management'],
 
@@ -66,9 +70,10 @@
 
     // [B8] Colours.
     COLORS: {
-      myGroups:    '#1f7a3a', myGroupsBg:    '#e6f4ea',
-      otherGroups: '#c26a00', otherGroupsBg: '#fff3e0',
-      group:       '#2e6fd6',
+      myGroups:    '#1f7a3a', myGroupsBg:    '#e6f4ea', // section "In my groups"
+      otherGroups: '#4a5d78', otherGroupsBg: '#eef1f6', // section "Other groups"
+      unassigned:  '#c26a00',                           // "Unassigned" text
+      group:       '#2e6fd6',                           // requester grouping frame + button
     },
   };
   // ── end of configuration – nothing below needs changing for normal use ──
@@ -103,6 +108,14 @@
   };
   const val = (f) => (f && typeof f === 'object' ? f.value : f) || '';
   const disp = (f) => (f && typeof f === 'object' ? f.display_value : f) || '';
+  const TYPE = { incident: 'INC', wm_task: 'WOT', sc_task: 'SCTASK' };
+  // "2026-11-23 10:08:25" (UTC, as the API returns it) -> "10 d"
+  const age = (utc) => {
+    const t = Date.parse(String(utc).replace(' ', 'T') + 'Z');
+    if (!utc || isNaN(t)) return '';
+    const d = Math.floor((Date.now() - t) / 864e5);
+    return d < 1 ? 'today' : d + ' d';
+  };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // Who am I and which assignment groups am I in
@@ -144,13 +157,14 @@
         const ctx = await myContext();
         const out = [];
         for (const [cls, f] of Object.entries(USER_FIELD)) {
-          const recs = await api(`/api/now/table/${cls}?sysparm_query=${f}=${user}^active=true^ORDERBYDESCsys_updated_on&sysparm_fields=sys_id,number,short_description,state,assignment_group,assigned_to,sys_updated_on&sysparm_display_value=all&sysparm_limit=${MAX_PER_TYPE}`);
+          const recs = await api(`/api/now/table/${cls}?sysparm_query=${f}=${user}^active=true^ORDERBYDESCsys_updated_on&sysparm_fields=sys_id,number,short_description,state,assignment_group,assigned_to,sys_updated_on,opened_at&sysparm_display_value=all&sysparm_limit=${MAX_PER_TYPE}`);
           recs.forEach((r) => {
             const groupId = val(r.assignment_group);
             const assigneeId = val(r.assigned_to);
             out.push({
               cls, id: val(r.sys_id), number: disp(r.number), sd: disp(r.short_description), state: disp(r.state),
               group: disp(r.assignment_group), assignee: disp(r.assigned_to), updated: disp(r.sys_updated_on),
+              opened: disp(r.opened_at), age: age(val(r.opened_at)),
               mine: assigneeId === ctx.me,
               team: ctx.groups.has(groupId) || assigneeId === ctx.me,
             });
@@ -167,26 +181,28 @@
     const s = doc.createElement('style');
     s.id = 'su-css';
     s.textContent = `
-      .su-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid #9aa7b8;background:#fff;color:#333;border-radius:10px;padding:0 7px;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap}
-      .su-btn:hover{background:#f0f3f7}
-      .su-btn.su-open{border-color:#333}
-      .su-btn.su-zero{border-color:#ccc;color:#aaa;cursor:default}
-      .su-btn.su-load{border-color:#ccc;color:#aaa}
-      .su-n{display:inline-block;min-width:14px;text-align:center;border-radius:7px;padding:0 4px;font-weight:600;color:#fff}
-      .su-n.team{background:${C.myGroups}}
-      .su-n.other{background:${C.otherGroups}}
-      tr.su-detail>td{background:#f7f8fa;padding:6px 10px 10px 40px!important;border-left:3px solid #555;text-align:left!important}
+      .su-btn{display:inline-flex;align-items:center;gap:3px;margin-top:3px;border:1px solid ${C.group};background:#fff;color:${C.group};border-radius:10px;padding:0 8px;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap;font-weight:600}
+      .su-btn:hover{background:#eef4fd}
+      .su-btn.su-open{background:${C.group};color:#fff}
+      .su-btn.su-load{border-color:#ccc;color:#aaa;font-weight:400;cursor:default}
+      .su-btn .su-sub{font-weight:400;opacity:.85}
+      .su-name{display:block}
+      td.su-1line > *{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      td.su-1line{white-space:nowrap}
+      tr.su-detail>td{background:#f7f8fa;padding:8px 12px 12px 40px!important;border-left:3px solid ${C.group};text-align:left!important}
       tr.su-detail .su-head, table.su-t th, table.su-t td{text-align:left!important;vertical-align:top}
-      .su-head{font-size:12px;color:#444;margin-bottom:4px}
-      .su-legend{margin-left:12px;font-size:11px;color:#666}
-      .su-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
-      table.su-t{border-collapse:collapse;width:100%;font-size:12px}
-      table.su-t th{color:#666;font-weight:600;padding:2px 8px;border-bottom:1px solid #dde}
-      table.su-t td{padding:3px 8px;border-bottom:1px solid #e6e8ec}
-      table.su-t tr.team td{background:${C.myGroupsBg}}
+      .su-head{font-size:12px;color:#444;margin-bottom:6px}
+      table.su-t{border-collapse:collapse;width:100%;font-size:12px;background:#fff}
+      table.su-t th{color:#666;font-weight:600;padding:3px 8px;border-bottom:1px solid #dde}
+      table.su-t td{padding:4px 8px;border-bottom:1px solid #eceef2}
+      table.su-t tr.su-sec td{font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:5px 8px}
+      table.su-t tr.su-sec.team td{background:${C.myGroupsBg};color:${C.myGroups};border-left:4px solid ${C.myGroups}}
+      table.su-t tr.su-sec.other td{background:${C.otherGroupsBg};color:${C.otherGroups};border-left:4px solid ${C.otherGroups}}
       table.su-t tr.team td:first-child{border-left:4px solid ${C.myGroups}}
-      table.su-t tr.other td{background:${C.otherGroupsBg}}
       table.su-t tr.other td:first-child{border-left:4px solid ${C.otherGroups}}
+      .su-type{display:inline-block;min-width:44px;text-align:center;border:1px solid #c5ccd6;border-radius:4px;padding:0 4px;font-size:10px;color:#555;background:#f7f8fa}
+      .su-unas{color:${C.unassigned};font-weight:600}
+      .su-age{color:#666;white-space:nowrap}
       tr.su-grouped>td:first-child{box-shadow:inset 4px 0 0 ${C.group}}
       tr.su-gfirst>td{border-top:2px solid ${C.group}!important}
       tr.su-gmember>td{border-top:1px dashed #c9d6ea!important}
@@ -201,26 +217,29 @@
     const cols = tr.children.length;
     const d = doc.createElement('tr');
     d.className = 'su-detail';
-    const sorted = [...others.filter((t) => t.team), ...others.filter((t) => !t.team)];
-    const rows = sorted.map((t) => `
+    const row = (t) => `
       <tr class="${t.team ? 'team' : 'other'}">
+      <td><span class="su-type">${esc(TYPE[t.cls] || t.cls)}</span></td>
       <td><a href="${NAV}${t.cls}.do%3Fsys_id%3D${t.id}" target="_top">${esc(t.number)}</a></td>
       <td>${esc(t.sd)}</td><td>${esc(t.state)}</td><td>${esc(t.group || '—')}</td>
-      <td>${esc(t.assignee || '—')}${t.mine ? '<span class="su-mine">mine</span>' : ''}</td>
-      <td>${esc(t.updated)}</td></tr>`).join('');
+      <td>${t.assignee ? esc(t.assignee) + (t.mine ? '<span class="su-mine">mine</span>' : '') : '<span class="su-unas">Unassigned</span>'}</td>
+      <td class="su-age" title="Opened ${esc(t.opened)} · Updated ${esc(t.updated)}">${esc(t.age)}</td></tr>`;
+    const section = (cls, title, list) => !list.length ? '' :
+      `<tr class="su-sec ${cls}"><td colspan="7">${title} (${list.length})</td></tr>` + list.map(row).join('');
+    const team = others.filter((t) => t.team);
+    const rest = others.filter((t) => !t.team);
     d.innerHTML = `<td colspan="${cols}">
-      <div class="su-head">Other open tickets of <b>${esc(info.userName)}</b> not in My Work (INC / WOT / SCTASK)
-        <span class="su-legend"><i style="background:${C.myGroups}"></i>my groups<i style="background:${C.otherGroups}"></i>other groups</span></div>
-      <table class="su-t"><thead><tr><th>Number</th><th>Short description</th><th>State</th><th>Group</th><th>Assigned to</th><th>Updated</th></tr></thead>
-      <tbody>${rows}</tbody></table></td>`;
+      <div class="su-head">Other open tickets of <b>${esc(info.userName)}</b> <span style="color:#888">(not in My Work)</span></div>
+      <table class="su-t"><thead><tr><th>Type</th><th>Number</th><th>Short description</th><th>State</th><th>Group</th><th>Assigned to</th><th>Age</th></tr></thead>
+      <tbody>${section('team', 'In my groups', team)}${section('other', 'Other groups', rest)}</tbody></table></td>`;
     tr.after(d);
     return d;
   }
 
-  function btnLabel(open, team, other) {
-    return (open ? '▾' : '▸') +
-      (team ? ` <span class="su-n team" title="in my groups">${team}</span>` : '') +
-      (other ? ` <span class="su-n other" title="in other groups">${other}</span>` : '');
+  // "▸ 3 more · 1 in other group"
+  function btnLabel(open, total, other) {
+    return `${open ? '▾' : '▸'} ${total} more` +
+      (other ? ` <span class="su-sub">· ${other} in other group${other > 1 ? 's' : ''}</span>` : '');
   }
 
   // Adds the "Requested by" header once; returns the column index for the new cells (-1 if not possible)
@@ -246,6 +265,11 @@
     injectCss();
     const colIdx = ensureHeader(tbl);
 
+    // [B5b] keep selected columns on one line
+    const hdr = [...(tbl.querySelector(':scope > thead > tr')?.children || [])];
+    const oneLine = Object.entries(CONFIG.ONE_LINE_COLUMNS || {})
+      .map(([name, px]) => [hdr.findIndex((th) => th.getAttribute('name') === name), px]).filter(([i]) => i >= 0);
+
     // placeholder cells right away so the columns stay aligned while loading
     const nameCells = new Map();
     if (colIdx > 0) rows.forEach((tr) => {
@@ -256,6 +280,13 @@
       ref ? tr.insertBefore(td, ref) : tr.appendChild(td);
       nameCells.set(tr, td);
     });
+    rows.forEach((tr) => oneLine.forEach(([i, px]) => {
+      const td = tr.children[i];
+      if (!td) return;
+      td.classList.add('su-1line');
+      td.title = td.textContent.trim();
+      [...td.children].forEach((c) => (c.style.maxWidth = px + 'px'));
+    }));
 
     const ids = rows.map((r) => r.getAttribute('sys_id'));
     try { await resolveRows(ids); } catch (e) { console.warn('[same-user]', e); nameCells.forEach((td) => (td.textContent = '')); return; }
@@ -283,39 +314,33 @@
         if (g.length > 1) tr.classList.add('su-grouped', i === 0 ? 'su-gfirst' : 'su-gmember', ...(i === g.length - 1 ? ['su-glast'] : []));
         if (!nameTd) return;
         if (!info) nameTd.textContent = '';
-        else if (i === 0) nameTd.innerHTML = esc(info.userName) + (g.length > 1 ? ` <span class="su-cnt">${g.length}× in My Work</span>` : '');
+        else if (i === 0) nameTd.innerHTML = `<span class="su-name">${esc(info.userName)}${g.length > 1 ? ` <span class="su-cnt">${g.length}× in My Work</span>` : ''}</span>`;
         else nameTd.innerHTML = '<span class="su-same">↳ same requester</span>';
       });
 
-      const cell = first.querySelector('td');
+      const cell = nameCells.get(first) || first.querySelector('td');
       if (!info || !cell || !USER_FIELD[info.cls] || EXCLUDE_USER_NAMES.includes(info.userName)) continue;
 
       const btn = doc.createElement('span');
       btn.className = 'su-btn su-load';
       btn.textContent = '…';
-      btn.title = 'Other open tickets of ' + info.userName;
       cell.appendChild(btn);
       const tr = last; // expanded panel opens below the whole group
 
       userTickets(info.user).then((all) => {
         const others = all.filter((t) => !listIds.has(t.id));
-        if (!others.length) {
-          btn.className = 'su-btn su-zero';
-          btn.textContent = '0';
-          btn.title = info.userName + ' has no other open INC / WOT / SCTASK outside My Work';
-          return;
-        }
-        const team = others.filter((t) => t.team).length;
-        const other = others.length - team;
+        if (!others.length) { btn.remove(); return; } // nothing else open -> no button at all
+        const other = others.filter((t) => !t.team).length;
         btn.className = 'su-btn';
-        btn.innerHTML = btnLabel(false, team, other);
-        btn.title = `${info.userName}: ${team} in my groups, ${other} in other groups`;
+        btn.innerHTML = btnLabel(false, others.length, other);
+        btn.title = `Other open tickets of ${info.userName}:\n` +
+          others.map((t) => `${t.number}  ·  ${t.group || '—'}  ·  ${t.assignee || 'Unassigned'}`).join('\n');
         let detail = null;
         btn.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          if (detail) { detail.remove(); detail = null; btn.classList.remove('su-open'); btn.innerHTML = btnLabel(false, team, other); }
-          else { detail = renderDetail(tr, info, others); btn.classList.add('su-open'); btn.innerHTML = btnLabel(true, team, other); }
+          if (detail) { detail.remove(); detail = null; btn.classList.remove('su-open'); btn.innerHTML = btnLabel(false, others.length, other); }
+          else { detail = renderDetail(tr, info, others); btn.classList.add('su-open'); btn.innerHTML = btnLabel(true, others.length, other); }
         });
       }).catch((e) => { btn.textContent = '!'; btn.title = String(e); });
     }

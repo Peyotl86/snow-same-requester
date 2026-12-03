@@ -12,8 +12,9 @@ In the configured list widget:
 |---|---|
 | **"Requested by" column** | Adds a column with the customer user of every row. The field depends on the ticket type (INC → Caller, WOT → Contact, SCTASK → RITM "Requested for", CS → Contact). |
 | **Grouping** | Rows with the same requester are moved next to each other and framed in blue. The first row shows a `2× in My Work` badge; the others show `↳ same requester`. |
-| **Expand button** | One button per requester, e.g. `▸ 🟩2 🟧1`. Click it to see that person's **other open INC / WOT / SCTASK** right below the row(s), with links. |
-| **Two colours** | 🟩 **green** = ticket is in one of *your* assignment groups (or assigned to you, tagged `mine`). 🟧 **orange** = ticket is in another group. |
+| **Expand button** | Shown next to the requester's name only when they have other open tickets, e.g. `▸ 3 more · 1 in other group`. Hover it for a quick list; click it to see that person's **other open INC / WOT / SCTASK** right below the row(s). |
+| **Expanded panel** | Two labelled sections: 🟩 **In my groups** (your assignment groups, or assigned to you, tagged `mine`) and ⬜ **Other groups**. Each ticket shows a type tag (INC / WOT / SCTASK), link, state, group, assignee (🟧 **Unassigned** stands out in orange) and age since opening (hover for exact dates). |
+| **Compact rows** | The Account column stays on one line, cut with "…" (full name on hover). |
 | **No double entries** | Tickets that are already visible in the widget are never repeated in the expanded panel. |
 
 The script only **reads** data through the ServiceNow Table API, using your existing browser session. It can see exactly what your own account can see, and it never writes anything.
@@ -50,7 +51,7 @@ The script only **reads** data through the ServiceNow Table API, using your exis
    *(or: Tampermonkey icon → **Create a new script…** → replace everything with the file contents → `Ctrl/Cmd + S`)*
 3. Reload your dashboard.
 
-**Check it works:** the widget should get a **Requested by** column and small round buttons (`0`, `▸ 1`, …) in front of each ticket number.
+**Check it works:** the widget should get a **Requested by** column, and requesters with other open tickets get a `▸ N more` button under their name.
 
 ---
 
@@ -133,6 +134,10 @@ Tables that should only get a value in the **Requested by** column, e.g. cases: 
 - `COLUMN_TITLE`: header text (default `Requested by`).
 - `COLUMN_AFTER`: **field name** of the column the new one is inserted after (default `company` = "Account"). If that column isn't in the list, the column goes after **Number**.
 
+### [B5b] `ONE_LINE_COLUMNS` – compact columns
+
+Columns kept on one line and cut with "…": field name → max width in px. Default `{ company: 170 }` (Account). Use `{}` to turn this off.
+
 ### [B6] `EXCLUDE_USER_NAMES` – ignore technical contacts
 
 Display names that never get a button, e.g. monitoring or integration users: `['Event Management', 'Integration User']`.
@@ -143,7 +148,7 @@ Maximum tickets fetched per table per requester (default `50`).
 
 ### [B8] `COLORS`
 
-Hex colours for *my groups* (green), *other groups* (orange) and the grouping frame (blue).
+Hex colours for the *In my groups* section (green), the *Other groups* section (grey-blue), the *Unassigned* text (orange) and the grouping frame + button (blue).
 
 ---
 
@@ -159,6 +164,6 @@ Hex colours for *my groups* (green), *other groups* (orange) and the grouping fr
 | Symptom | Check |
 |---|---|
 | Nothing appears | Tampermonkey enabled? **Allow User Scripts** on? Script enabled in the Tampermonkey dashboard? Does `@match` cover your URL? Does the widget title match `WIDGET_TITLE` exactly? Is the dashboard ID in `DASHBOARD_IDS` (or the list empty)? |
-| Column appears, all buttons show `!` | Hover the `!` to see the error. Usually `HTTP 403`: your account isn't allowed to read that table or use the REST API. |
+| Column appears, buttons show `!` | Hover the `!` to see the error. Usually `HTTP 403`: your account isn't allowed to read that table or use the REST API. |
 | Some rows have no requester | That ticket type isn't in `USER_FIELD` / `DISPLAY_ONLY_FIELD`, or the field name is wrong for your instance. |
 | Browser console | `F12` → Console, filter for `[same-user]`. You should see `[same-user] loaded on /$pa_dashboard.do`; if not, Tampermonkey isn't injecting the script (check `@match`, **Allow User Scripts**, script enabled). |
