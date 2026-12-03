@@ -41,7 +41,7 @@ The script only **reads** data through the ServiceNow Table API, using your exis
 2. Tampermonkey shows its install page → click **Install**.
 3. Edit the config if needed (see below) → reload your dashboard.
 
-> ⚠️ If you change the config **and** later let Tampermonkey update the script, your changes are overwritten. Re-apply them after an update, or disable updates for this script: Tampermonkey Dashboard → the script → **Settings** → uncheck **Check for updates**.
+> ⚠️ If you edit the `CONFIG` block in the script **and** later let Tampermonkey update it, your edits are overwritten. Use [personal settings](#personal-settings-without-editing-the-script-recommended) instead, which survive updates. Or disable updates for this script: Tampermonkey Dashboard → the script → **Settings** → uncheck **Check for updates**.
 
 **Option B: manual**
 
@@ -64,6 +64,24 @@ To edit: Tampermonkey icon → **Dashboard** → click the script name. Everythi
 | **[B1]–[B8]** | `CONFIG` block at the top of the code | All other settings |
 
 Nothing below the `end of configuration` line needs changing for normal use. Save with `Ctrl/Cmd + S` and reload the dashboard.
+
+### Personal settings without editing the script (recommended)
+
+Any `[B…]` setting can also be stored in your browser for your ServiceNow instance. These values override the script's defaults and are **kept when the script updates**.
+
+1. Open your ServiceNow dashboard, press `F12` → **Console**.
+2. Run, for example:
+
+   ```js
+   localStorage.setItem('snowSameRequester.config', JSON.stringify({
+     DASHBOARD_IDS: ['0123456789abcdef0123456789abcdef'],
+     EXCLUDE_USER_NAMES: ['Event Management', 'Integration User'],
+   }))
+   ```
+
+3. Reload the dashboard.
+
+Objects (`USER_FIELD`, `DISPLAY_ONLY_FIELD`, `COLORS`) are merged key by key, so `{ COLORS: { otherGroups: '#b00020' } }` changes only that colour. To go back to the defaults, run `localStorage.removeItem('snowSameRequester.config')`.
 
 ### [A] Instance – `@match`
 

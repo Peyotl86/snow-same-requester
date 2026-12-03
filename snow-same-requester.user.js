@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.4.0
+// @version      1.5.0
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK, coloured by "my groups" vs "other groups".
 // @author       Peyotl86
 // ── [A] CHANGE THIS: your ServiceNow instance (keep the /$pa_dashboard.do* part) ──
@@ -61,6 +61,18 @@
     },
   };
   // ── end of configuration – nothing below needs changing for normal use ──
+
+  // Optional personal overrides, stored in the browser (survive script updates).
+  // Set from the browser console on your ServiceNow page, e.g.:
+  //   localStorage.setItem('snowSameRequester.config', JSON.stringify({ DASHBOARD_IDS: ['<sys_id>'] }))
+  // Remove with: localStorage.removeItem('snowSameRequester.config')
+  try {
+    const o = JSON.parse(win.localStorage.getItem('snowSameRequester.config') || '{}');
+    for (const [k, v] of Object.entries(o)) {
+      if (!(k in CONFIG)) continue;
+      CONFIG[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? { ...CONFIG[k], ...v } : v;
+    }
+  } catch (e) { console.warn('[same-user] ignoring invalid snowSameRequester.config', e); }
 
   const { WIDGET_TITLE, USER_FIELD, COLUMN_TITLE, COLUMN_AFTER, EXCLUDE_USER_NAMES, MAX_PER_TYPE } = CONFIG;
   const DISPLAY_FIELD = { ...USER_FIELD, ...CONFIG.DISPLAY_ONLY_FIELD };
