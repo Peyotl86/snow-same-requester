@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.7.0
+// @version      1.7.1
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK in your assignment groups.
 // @author       Peyotl86
 // @match        https://*.service-now.com/*pa_dashboard.do*
@@ -61,6 +61,10 @@
     // [B5b] Columns kept on ONE line (cut with "…", full text on hover): field name -> max width in px.
     //       Use {} to leave all columns as ServiceNow shows them.
     ONE_LINE_COLUMNS: { company: 170 },
+
+    // [B5c] Follow-up tickets of the same requester are indented by this many px
+    //       (applied to the Number column). 0 = no indent.
+    GROUP_INDENT_PX: 18,
 
     // [B6] Requesters that are system / technical contacts – never get a button.
     EXCLUDE_USER_NAMES: ['Event Management'],
@@ -212,6 +216,7 @@
       .su-age{color:#666;white-space:nowrap}
       tr.su-grouped>td{background-color:${C.groupBg}!important}
       tr.su-grouped>td:first-child{box-shadow:inset 3px 0 0 ${C.groupAccent}}
+      tr.su-gchild>td.su-indent{padding-left:calc(var(--su-pad, 8px) + ${CONFIG.GROUP_INDENT_PX}px)!important}
       .su-same{color:#999}
       .su-mine{display:inline-block;background:${C.mine};color:#fff;border-radius:8px;padding:0 6px;font-size:10px;margin-left:4px}`;
     doc.head.appendChild(s);
@@ -273,6 +278,7 @@
 
     // [B5b] keep selected columns on one line
     const hdr = [...(tbl.querySelector(':scope > thead > tr')?.children || [])];
+    const numIdx = hdr.findIndex((th) => th.getAttribute('name') === 'number');
     const oneLine = Object.entries(CONFIG.ONE_LINE_COLUMNS || {})
       .map(([name, px]) => [hdr.findIndex((th) => th.getAttribute('name') === name), px]).filter(([i]) => i >= 0);
 
@@ -318,6 +324,14 @@
       g.forEach((tr, i) => {
         const nameTd = nameCells.get(tr);
         if (g.length > 1) tr.classList.add('su-grouped');
+        if (i > 0) {
+          tr.classList.add('su-gchild');
+          const numTd = numIdx >= 0 && tr.children[numIdx];
+          if (numTd) {
+            numTd.style.setProperty('--su-pad', getComputedStyle(numTd).paddingLeft);
+            numTd.classList.add('su-indent');
+          }
+        }
         if (!nameTd) return;
         if (!info) nameTd.textContent = '';
         else if (i === 0) nameTd.innerHTML = `<span class="su-name">${esc(info.userName)}</span>`;

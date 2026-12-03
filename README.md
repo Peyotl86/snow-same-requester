@@ -11,7 +11,7 @@ In the configured list widget:
 | Feature | Description |
 |---|---|
 | **"Requested by" column** | Adds a column with the customer user of every row. The field depends on the ticket type (INC → Caller, WOT → Contact, SCTASK → RITM "Requested for", CS → Contact). |
-| **Grouping** | Rows with the same requester are moved next to each other and share a light background with a thin blue line on the left; the following rows repeat the name in grey. |
+| **Grouping** | Rows with the same requester are moved next to each other and share a light background with a thin blue line on the left. Follow-up tickets are slightly **indented** in the Number column and repeat the name in grey. |
 | **Expand button** | A purple `▸ N more` under the requester's name, shown only when that person has other open INC / WOT / SCTASK **in your assignment groups** (assigned to a colleague or unassigned). Hover it for a quick list; click it to see those tickets right below the row(s). |
 | **Expanded panel** | Each ticket shows a type tag (INC / WOT / SCTASK), link, state, group, assignee (🟧 **Unassigned** stands out in orange) and age since opening (hover for exact dates). Tickets in groups you're not a member of are ignored, unless you turn on `SHOW_OTHER_GROUPS`; then they appear in a separate grey *Other groups* section and the label reads `▸ 3 more · 1 in other group`. |
 | **Compact rows** | The Account column stays on one line, cut with "…" (full name on hover). |
@@ -146,6 +146,10 @@ Tables that should only get a value in the **Requested by** column, e.g. cases: 
 
 Columns kept on one line and cut with "…": field name → max width in px. Default `{ company: 170 }` (Account). Use `{}` to turn this off.
 
+### [B5c] `GROUP_INDENT_PX`
+
+How far (in px) follow-up tickets of the same requester are indented in the Number column. Default `18`; `0` turns the indent off.
+
 ### [B6] `EXCLUDE_USER_NAMES` – ignore technical contacts
 
 Display names that never get a button, e.g. monitoring or integration users: `['Event Management', 'Integration User']`.
@@ -184,6 +188,7 @@ Hex colours: `myGroups` / `myGroupsBg` (purple, button and tickets in your group
 
 | Version | Changes |
 |---|---|
+| 1.7.1 | Follow-up tickets of the same requester are indented in the Number column (`GROUP_INDENT_PX`, default 18 px). |
 | 1.7.0 | Only tickets in your own assignment groups are counted and shown (new `SHOW_OTHER_GROUPS`, default `false`); button and panel in purple instead of green (green kept for the `mine` tag); ticket count after the requester's name removed. |
 | 1.6.1 | Lighter grouping: same-requester rows share a soft background and thin left line instead of a framed block; `· N tickets` after the name, name repeated in grey on the following rows. New colours `groupBg`, `groupAccent`. |
 | 1.6.0 | Button moved under the requester's name and hidden when there's nothing else open; readable label (`▸ 3 more · 1 in other group`) with a hover list; Account kept on one line (`ONE_LINE_COLUMNS`); expanded panel split into *In my groups* / *Other groups* sections with type tag, age and orange *Unassigned*. |
