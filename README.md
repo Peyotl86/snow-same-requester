@@ -1,0 +1,144 @@
+# ServiceNow – same-requester tickets (My Work)
+
+A Tampermonkey userscript for **ServiceNow classic dashboards**. It improves one list widget (by default **"My Work"**) so you can see, in one click, whether the person behind a ticket has opened **other tickets** that could be handled together.
+
+Service desks often assign several tickets from the same customer user to different people or groups. With this script you can spot that right away and coordinate, instead of contacting the same person three times.
+
+## What it does
+
+In the configured list widget:
+
+| Feature | Description |
+|---|---|
+| **"Requested by" column** | Adds a column with the customer user of every row. The field depends on the ticket type (INC → Caller, WOT → Contact, SCTASK → RITM "Requested for", CS → Contact). |
+| **Grouping** | Rows with the same requester are moved next to each other and framed in blue. The first row shows a `2× in My Work` badge; the others show `↳ same requester`. |
+| **Expand button** | One button per requester, e.g. `▸ 🟩2 🟧1`. Click it to see that person's **other open INC / WOT / SCTASK** right below the row(s), with links. |
+| **Two colours** | 🟩 **green** = ticket is in one of *your* assignment groups (or assigned to you, tagged `mine`). 🟧 **orange** = ticket is in another group. |
+| **No double entries** | Tickets that are already visible in the widget are never repeated in the expanded panel. |
+
+The script only **reads** data through the ServiceNow Table API, using your existing browser session. It can see exactly what your own account can see, and it never writes anything.
+
+---
+
+## Prerequisites
+
+1. **Browser:** Google Chrome or Microsoft Edge (Firefox works too with Tampermonkey).
+2. **Tampermonkey** extension: <https://www.tampermonkey.net/>
+3. **User scripts allowed** in the browser (required since Chrome/Edge Manifest V3):
+   - Open `chrome://extensions` (or `edge://extensions`) → **Tampermonkey → Details** → turn on **Allow User Scripts**.
+   - On older browser versions, turn on **Developer mode** (top right of the extensions page) instead.
+4. **ServiceNow:**
+   - The dashboard is a **classic** dashboard (`$pa_dashboard.do`), not a Platform Analytics / Next Experience dashboard.
+   - The widget is a **list report** (e.g. on the `task` table) and its title matches `WIDGET_TITLE` in the config (default `My Work`).
+   - Your account can **read** `incident`, `wm_task`, `sc_task`, `sc_req_item`, `sys_user` and `sys_user_grmember`, and can use the REST Table API (normal for ITIL/agent users).
+5. Check your **company policy** on browser extensions / user scripts before using it on a work machine.
+
+## Installation
+
+**Option A: one click (gets updates from this repo)**
+
+1. Open the raw script: <https://raw.githubusercontent.com/Peyotl86/snow-same-requester/main/snow-same-requester.user.js>
+2. Tampermonkey shows its install page → click **Install**.
+3. Edit the config if needed (see below) → reload your dashboard.
+
+> ⚠️ If you change the config **and** later let Tampermonkey update the script, your changes are overwritten. Re-apply them after an update, or disable updates for this script: Tampermonkey Dashboard → the script → **Settings** → uncheck **Check for updates**.
+
+**Option B: manual**
+
+1. Download `snow-same-requester.user.js`.
+2. Tampermonkey icon → **Dashboard** → **Utilities** → **Import from file**, pick the file → **Install**.
+   *(or: Tampermonkey icon → **Create a new script…** → replace everything with the file contents → `Ctrl/Cmd + S`)*
+3. Reload your dashboard.
+
+**Check it works:** the widget should get a **Requested by** column and small round buttons (`0`, `▸ 1`, …) in front of each ticket number.
+
+---
+
+## Configuration
+
+To edit: Tampermonkey icon → **Dashboard** → click the script name. Everything you might need to change is marked in the script:
+
+| Marker | Where | What |
+|---|---|---|
+| **[A]** | `@match` line in the header | Your ServiceNow instance |
+| **[B1]–[B8]** | `CONFIG` block at the top of the code | All other settings |
+
+Nothing below the `end of configuration` line needs changing for normal use. Save with `Ctrl/Cmd + S` and reload the dashboard.
+
+### [A] Instance – `@match`
+
+```js
+// @match        https://*.service-now.com/$pa_dashboard.do*
+```
+
+The default works for every `*.service-now.com` instance. To limit it to yours, write e.g. `https://yourcompany.service-now.com/$pa_dashboard.do*`. If your instance uses a custom domain, put that domain here. Keep `/$pa_dashboard.do*` at the end.
+
+### [B1] `DASHBOARD_IDS` – which dashboards
+
+```js
+DASHBOARD_IDS: [],                                     // any dashboard with the widget
+DASHBOARD_IDS: ['0123456789abcdef0123456789abcdef'],   // only this one
+```
+
+**How to find a dashboard ID:** open the dashboard and look at the browser address bar. The ID is the 32-character value after `sysparm_dashboard=` (in the Next Experience shell it appears as `sysparm_dashboard%3D…`).
+
+### [B2] `WIDGET_TITLE` – which widget
+
+The exact title shown in the widget header, e.g. `'My Work'`. Case and spaces must match.
+
+### [B3] `USER_FIELD` – where the requester is stored
+
+```js
+USER_FIELD: {
+  incident: 'caller_id',
+  wm_task:  'u_contact',
+  sc_task:  'request_item.requested_for',
+},
+```
+
+- The **key** is the table name; the **value** is the field holding the customer user. Dot-walking (`a.b`) is allowed.
+- Only these tables get an expand button and are searched for "other tickets". Add a line to include another table, e.g. `sc_req_item: 'requested_for'`.
+- ⚠️ `u_contact` on `wm_task` is a **custom field** and may not exist on your instance.
+
+**How to find a table or field name:**
+- Table name: open a record and look at the URL (`incident.do?…` → `incident`), or right-click the form header → *Configure → Table*.
+- Field name: right-click the field label on the form → *Show – '<field_name>'* (or hover the label with *Show field names* enabled for admins). In a list, right-click the column header → *Configure → List Layout*, which shows field names.
+
+### [B4] `DISPLAY_ONLY_FIELD` – show requester, but no button
+
+Tables that should only get a value in the **Requested by** column, e.g. cases: `sn_customerservice_case: 'contact'`.
+
+### [B5] `COLUMN_TITLE` / `COLUMN_AFTER` – the added column
+
+- `COLUMN_TITLE`: header text (default `Requested by`).
+- `COLUMN_AFTER`: **field name** of the column the new one is inserted after (default `company` = "Account"). If that column isn't in the list, the column goes after **Number**.
+
+### [B6] `EXCLUDE_USER_NAMES` – ignore technical contacts
+
+Display names that never get a button, e.g. monitoring or integration users: `['Event Management', 'Integration User']`.
+
+### [B7] `MAX_PER_TYPE`
+
+Maximum tickets fetched per table per requester (default `50`).
+
+### [B8] `COLORS`
+
+Hex colours for *my groups* (green), *other groups* (orange) and the grouping frame (blue).
+
+---
+
+## Limitations
+
+- Works only on **classic** `$pa_dashboard.do` dashboards. A ServiceNow upgrade or a switch to Platform Analytics dashboards can change the page structure and break the script.
+- Grouping works **within the current page** of the widget. If the list is paginated, rows on different pages aren't grouped together.
+- "My groups" = all groups your user is a member of (`sys_user_grmember`). If you're in many groups, most tickets will be green.
+- Not an official ServiceNow customization. For a team-wide or long-term solution, consider a server-side alternative (a common "customer user" field on `task` plus a related list or report).
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Nothing appears | Tampermonkey enabled? **Allow User Scripts** on? Script enabled in the Tampermonkey dashboard? Does `@match` cover your URL? Does the widget title match `WIDGET_TITLE` exactly? Is the dashboard ID in `DASHBOARD_IDS` (or the list empty)? |
+| Column appears, all buttons show `!` | Hover the `!` to see the error. Usually `HTTP 403`: your account isn't allowed to read that table or use the REST API. |
+| Some rows have no requester | That ticket type isn't in `USER_FIELD` / `DISPLAY_ONLY_FIELD`, or the field name is wrong for your instance. |
+| Browser console | `F12` → Console, filter for `[same-user]`. |
