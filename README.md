@@ -11,9 +11,9 @@ In the configured list widget:
 | Feature | Description |
 |---|---|
 | **"Requested by" column** | Adds a column with the customer user of every row. The field depends on the ticket type (INC → Caller, WOT → Contact, SCTASK → RITM "Requested for", CS → Contact). |
-| **Grouping** | Rows with the same requester are moved next to each other and share a light background with a thin blue line on the left. The first row shows `· 2 tickets` after the name; the following rows repeat the name in grey. |
-| **Expand button** | Shown next to the requester's name only when they have other open tickets, e.g. `▸ 3 more · 1 in other group`. Hover it for a quick list; click it to see that person's **other open INC / WOT / SCTASK** right below the row(s). |
-| **Expanded panel** | Two labelled sections: 🟩 **In my groups** (your assignment groups, or assigned to you, tagged `mine`) and ⬜ **Other groups**. Each ticket shows a type tag (INC / WOT / SCTASK), link, state, group, assignee (🟧 **Unassigned** stands out in orange) and age since opening (hover for exact dates). |
+| **Grouping** | Rows with the same requester are moved next to each other and share a light background with a thin blue line on the left; the following rows repeat the name in grey. |
+| **Expand button** | A purple `▸ N more` under the requester's name, shown only when that person has other open INC / WOT / SCTASK **in your assignment groups** (assigned to a colleague or unassigned). Hover it for a quick list; click it to see those tickets right below the row(s). |
+| **Expanded panel** | Each ticket shows a type tag (INC / WOT / SCTASK), link, state, group, assignee (🟧 **Unassigned** stands out in orange) and age since opening (hover for exact dates). Tickets in groups you're not a member of are ignored, unless you turn on `SHOW_OTHER_GROUPS`; then they appear in a separate grey *Other groups* section and the label reads `▸ 3 more · 1 in other group`. |
 | **Compact rows** | The Account column stays on one line, cut with "…" (full name on hover). |
 | **No double entries** | Tickets that are already visible in the widget are never repeated in the expanded panel. |
 
@@ -150,13 +150,17 @@ Columns kept on one line and cut with "…": field name → max width in px. Def
 
 Display names that never get a button, e.g. monitoring or integration users: `['Event Management', 'Integration User']`.
 
+### [B6b] `SHOW_OTHER_GROUPS`
+
+`false` (default): only tickets in assignment groups you're a member of are counted and shown. `true`: tickets in all other groups are added in a separate *Other groups* section.
+
 ### [B7] `MAX_PER_TYPE`
 
 Maximum tickets fetched per table per requester (default `50`).
 
 ### [B8] `COLORS`
 
-Hex colours for the *In my groups* section (green), the *Other groups* section (grey-blue), the *Unassigned* text (orange), the button + panel accent (blue), and the background (`groupBg`) and left line (`groupAccent`) of grouped rows.
+Hex colours: `myGroups` / `myGroupsBg` (purple, button and tickets in your groups), `otherGroups` / `otherGroupsBg` (grey-blue, only with `SHOW_OTHER_GROUPS`), `unassigned` (orange text), `mine` (green tag), and `groupBg` / `groupAccent` (background and left line of grouped rows).
 
 ---
 
@@ -164,7 +168,7 @@ Hex colours for the *In my groups* section (green), the *Other groups* section (
 
 - Works only on **classic** `$pa_dashboard.do` dashboards. A ServiceNow upgrade or a switch to Platform Analytics dashboards can change the page structure and break the script.
 - Grouping works **within the current page** of the widget. If the list is paginated, rows on different pages aren't grouped together.
-- "My groups" = all groups your user is a member of (`sys_user_grmember`). If you're in many groups, most tickets will land in the *In my groups* section.
+- "My groups" = all groups your user is a member of (`sys_user_grmember`). If you're in many groups, the panel can still list a lot of tickets.
 - Not an official ServiceNow customization. For a team-wide or long-term solution, consider a server-side alternative (a common "customer user" field on `task` plus a related list or report).
 
 ## Troubleshooting
@@ -180,6 +184,7 @@ Hex colours for the *In my groups* section (green), the *Other groups* section (
 
 | Version | Changes |
 |---|---|
+| 1.7.0 | Only tickets in your own assignment groups are counted and shown (new `SHOW_OTHER_GROUPS`, default `false`); button and panel in purple instead of green (green kept for the `mine` tag); ticket count after the requester's name removed. |
 | 1.6.1 | Lighter grouping: same-requester rows share a soft background and thin left line instead of a framed block; `· N tickets` after the name, name repeated in grey on the following rows. New colours `groupBg`, `groupAccent`. |
 | 1.6.0 | Button moved under the requester's name and hidden when there's nothing else open; readable label (`▸ 3 more · 1 in other group`) with a hover list; Account kept on one line (`ONE_LINE_COLUMNS`); expanded panel split into *In my groups* / *Other groups* sections with type tag, age and orange *Unassigned*. |
 | 1.5.3 | `@updateURL` / `@downloadURL` added. |

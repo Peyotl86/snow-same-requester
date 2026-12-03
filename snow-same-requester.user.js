@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.6.1
-// @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK, coloured by "my groups" vs "other groups".
+// @version      1.7.0
+// @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK in your assignment groups.
 // @author       Peyotl86
 // @match        https://*.service-now.com/*pa_dashboard.do*
 // @grant        none
@@ -65,13 +65,18 @@
     // [B6] Requesters that are system / technical contacts – never get a button.
     EXCLUDE_USER_NAMES: ['Event Management'],
 
+    // [B6b] Also show the requester's tickets that sit in groups you are NOT a member of.
+    //       false = only tickets in your own assignment groups are counted and shown.
+    SHOW_OTHER_GROUPS: false,
+
     // [B7] Max. tickets fetched per table per requester.
     MAX_PER_TYPE: 50,
 
     // [B8] Colours.
     COLORS: {
-      myGroups:    '#1f7a3a', myGroupsBg:    '#e6f4ea', // section "In my groups"
-      otherGroups: '#4a5d78', otherGroupsBg: '#eef1f6', // section "Other groups"
+      myGroups:    '#6b3fa0', myGroupsBg:    '#f4effb', // tickets in your groups (assigned to a colleague / unassigned) + button
+      otherGroups: '#4a5d78', otherGroupsBg: '#eef1f6', // only used when SHOW_OTHER_GROUPS is true
+      mine:        '#1f7a3a',                           // "mine" tag (assigned to you)
       unassigned:  '#c26a00',                           // "Unassigned" text
       group:       '#2e6fd6',                           // button + expanded-panel accent
       groupBg:     '#f3f7fd',                           // light background of rows with the same requester
@@ -183,15 +188,15 @@
     const s = doc.createElement('style');
     s.id = 'su-css';
     s.textContent = `
-      .su-btn{display:inline-flex;align-items:center;gap:3px;margin-top:3px;border:1px solid ${C.group};background:#fff;color:${C.group};border-radius:10px;padding:0 8px;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap;font-weight:600}
-      .su-btn:hover{background:#eef4fd}
-      .su-btn.su-open{background:${C.group};color:#fff}
+      .su-btn{display:inline-flex;align-items:center;gap:3px;margin-top:3px;border:1px solid ${C.myGroups};background:${C.myGroupsBg};color:${C.myGroups};border-radius:10px;padding:0 8px;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap;font-weight:600}
+      .su-btn:hover{filter:brightness(.96)}
+      .su-btn.su-open{background:${C.myGroups};color:#fff}
       .su-btn.su-load{border-color:#ccc;color:#aaa;font-weight:400;cursor:default}
       .su-btn .su-sub{font-weight:400;opacity:.85}
       .su-name{display:block}
       td.su-1line > *{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       td.su-1line{white-space:nowrap}
-      tr.su-detail>td{background:#f7f8fa;padding:8px 12px 12px 40px!important;border-left:3px solid ${C.group};text-align:left!important}
+      tr.su-detail>td{background:#f7f8fa;padding:8px 12px 12px 40px!important;border-left:3px solid ${C.myGroups};text-align:left!important}
       tr.su-detail .su-head, table.su-t th, table.su-t td{text-align:left!important;vertical-align:top}
       .su-head{font-size:12px;color:#444;margin-bottom:6px}
       table.su-t{border-collapse:collapse;width:100%;font-size:12px;background:#fff}
@@ -207,9 +212,8 @@
       .su-age{color:#666;white-space:nowrap}
       tr.su-grouped>td{background-color:${C.groupBg}!important}
       tr.su-grouped>td:first-child{box-shadow:inset 3px 0 0 ${C.groupAccent}}
-      .su-cnt{color:#777;font-size:11px;font-weight:400;white-space:nowrap}
       .su-same{color:#999}
-      .su-mine{display:inline-block;background:${C.myGroups};color:#fff;border-radius:8px;padding:0 6px;font-size:10px;margin-left:4px}`;
+      .su-mine{display:inline-block;background:${C.mine};color:#fff;border-radius:8px;padding:0 6px;font-size:10px;margin-left:4px}`;
     doc.head.appendChild(s);
   }
 
@@ -228,10 +232,12 @@
       `<tr class="su-sec ${cls}"><td colspan="7">${title} (${list.length})</td></tr>` + list.map(row).join('');
     const team = others.filter((t) => t.team);
     const rest = others.filter((t) => !t.team);
+    // with only "my groups" tickets there's nothing to separate -> no section headers
+    const body = rest.length ? section('team', 'In my groups', team) + section('other', 'Other groups', rest) : team.map(row).join('');
     d.innerHTML = `<td colspan="${cols}">
-      <div class="su-head">Other open tickets of <b>${esc(info.userName)}</b> <span style="color:#888">(not in My Work)</span></div>
+      <div class="su-head">Other open tickets of <b>${esc(info.userName)}</b> <span style="color:#888">${CONFIG.SHOW_OTHER_GROUPS ? '(not in My Work)' : 'in your groups (not in My Work)'}</span></div>
       <table class="su-t"><thead><tr><th>Type</th><th>Number</th><th>Short description</th><th>State</th><th>Group</th><th>Assigned to</th><th>Age</th></tr></thead>
-      <tbody>${section('team', 'In my groups', team)}${section('other', 'Other groups', rest)}</tbody></table></td>`;
+      <tbody>${body}</tbody></table></td>`;
     tr.after(d);
     return d;
   }
@@ -314,7 +320,7 @@
         if (g.length > 1) tr.classList.add('su-grouped');
         if (!nameTd) return;
         if (!info) nameTd.textContent = '';
-        else if (i === 0) nameTd.innerHTML = `<span class="su-name">${esc(info.userName)}${g.length > 1 ? ` <span class="su-cnt">· ${g.length} tickets</span>` : ''}</span>`;
+        else if (i === 0) nameTd.innerHTML = `<span class="su-name">${esc(info.userName)}</span>`;
         else nameTd.innerHTML = `<span class="su-name su-same" title="Same requester as the row above">${esc(info.userName)}</span>`;
       });
 
@@ -328,7 +334,7 @@
       const tr = last; // expanded panel opens below the whole group
 
       userTickets(info.user).then((all) => {
-        const others = all.filter((t) => !listIds.has(t.id));
+        const others = all.filter((t) => !listIds.has(t.id) && (CONFIG.SHOW_OTHER_GROUPS || t.team));
         if (!others.length) { btn.remove(); return; } // nothing else open -> no button at all
         const other = others.filter((t) => !t.team).length;
         btn.className = 'su-btn';
