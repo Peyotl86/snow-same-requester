@@ -148,7 +148,7 @@ Columns kept on one line and cut with "…": field name → max width in px. Def
 
 ### [B5c] `GROUP_INDENT_PX`
 
-How far (in px) follow-up tickets of the same requester are indented in the Number column. Default `18`; `0` turns the indent off.
+How far (in px) follow-up tickets of the same requester, and the expanded list below a requester, are indented from the Number column. Default `18`; `0` turns the extra indent off.
 
 ### [B6] `EXCLUDE_USER_NAMES` – ignore technical contacts
 
@@ -188,6 +188,7 @@ Hex colours: `myGroups` / `myGroupsBg` (purple, button and tickets in your group
 
 | Version | Changes |
 |---|---|
+| 1.7.2 | The expanded list is indented the same way, lined up with the follow-up tickets. |
 | 1.7.1 | Follow-up tickets of the same requester are indented in the Number column (`GROUP_INDENT_PX`, default 18 px). |
 | 1.7.0 | Only tickets in your own assignment groups are counted and shown (new `SHOW_OTHER_GROUPS`, default `false`); button and panel in purple instead of green (green kept for the `mine` tag); ticket count after the requester's name removed. |
 | 1.6.1 | Lighter grouping: same-requester rows share a soft background and thin left line instead of a framed block; `· N tickets` after the name, name repeated in grey on the following rows. New colours `groupBg`, `groupAccent`. |

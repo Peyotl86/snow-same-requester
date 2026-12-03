@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.7.1
+// @version      1.7.2
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK in your assignment groups.
 // @author       Peyotl86
 // @match        https://*.service-now.com/*pa_dashboard.do*
@@ -62,8 +62,8 @@
     //       Use {} to leave all columns as ServiceNow shows them.
     ONE_LINE_COLUMNS: { company: 170 },
 
-    // [B5c] Follow-up tickets of the same requester are indented by this many px
-    //       (applied to the Number column). 0 = no indent.
+    // [B5c] Follow-up tickets of the same requester, and the expanded list, are indented
+    //       by this many px from the Number column. 0 = no extra indent.
     GROUP_INDENT_PX: 18,
 
     // [B6] Requesters that are system / technical contacts – never get a button.
@@ -244,6 +244,13 @@
       <table class="su-t"><thead><tr><th>Type</th><th>Number</th><th>Short description</th><th>State</th><th>Group</th><th>Assigned to</th><th>Age</th></tr></thead>
       <tbody>${body}</tbody></table></td>`;
     tr.after(d);
+    // line the panel up with the indented follow-up tickets: Number column + GROUP_INDENT_PX
+    const hdr = [...(tr.closest('table')?.querySelector(':scope > thead > tr')?.children || [])];
+    const numTd = tr.children[hdr.findIndex((th) => th.getAttribute('name') === 'number')];
+    if (numTd) {
+      const left = numTd.offsetLeft + parseFloat(getComputedStyle(numTd).paddingLeft || '8') + CONFIG.GROUP_INDENT_PX;
+      d.firstElementChild.style.setProperty('padding-left', Math.round(left) + 'px', 'important');
+    }
     return d;
   }
 
