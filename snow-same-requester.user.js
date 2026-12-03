@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow – same-requester tickets (My Work)
 // @namespace    https://github.com/Peyotl86/snow-same-requester
-// @version      1.6.0
+// @version      1.6.1
 // @description  Groups a dashboard list widget by requester, adds a "Requested by" column and a one-click expand button showing that requester's other open INC / WOT / SCTASK, coloured by "my groups" vs "other groups".
 // @author       Peyotl86
 // @match        https://*.service-now.com/*pa_dashboard.do*
@@ -73,7 +73,9 @@
       myGroups:    '#1f7a3a', myGroupsBg:    '#e6f4ea', // section "In my groups"
       otherGroups: '#4a5d78', otherGroupsBg: '#eef1f6', // section "Other groups"
       unassigned:  '#c26a00',                           // "Unassigned" text
-      group:       '#2e6fd6',                           // requester grouping frame + button
+      group:       '#2e6fd6',                           // button + expanded-panel accent
+      groupBg:     '#f3f7fd',                           // light background of rows with the same requester
+      groupAccent: '#9dbbe8',                           // thin left line of those rows
     },
   };
   // ── end of configuration – nothing below needs changing for normal use ──
@@ -203,12 +205,10 @@
       .su-type{display:inline-block;min-width:44px;text-align:center;border:1px solid #c5ccd6;border-radius:4px;padding:0 4px;font-size:10px;color:#555;background:#f7f8fa}
       .su-unas{color:${C.unassigned};font-weight:600}
       .su-age{color:#666;white-space:nowrap}
-      tr.su-grouped>td:first-child{box-shadow:inset 4px 0 0 ${C.group}}
-      tr.su-gfirst>td{border-top:2px solid ${C.group}!important}
-      tr.su-gmember>td{border-top:1px dashed #c9d6ea!important}
-      tr.su-glast>td{border-bottom:2px solid ${C.group}!important}
-      .su-cnt{display:inline-block;background:${C.group};color:#fff;border-radius:8px;padding:0 6px;font-size:10px;margin-left:4px;white-space:nowrap}
-      .su-same{color:#999;font-size:11px}
+      tr.su-grouped>td{background-color:${C.groupBg}!important}
+      tr.su-grouped>td:first-child{box-shadow:inset 3px 0 0 ${C.groupAccent}}
+      .su-cnt{color:#777;font-size:11px;font-weight:400;white-space:nowrap}
+      .su-same{color:#999}
       .su-mine{display:inline-block;background:${C.myGroups};color:#fff;border-radius:8px;padding:0 6px;font-size:10px;margin-left:4px}`;
     doc.head.appendChild(s);
   }
@@ -311,11 +311,11 @@
 
       g.forEach((tr, i) => {
         const nameTd = nameCells.get(tr);
-        if (g.length > 1) tr.classList.add('su-grouped', i === 0 ? 'su-gfirst' : 'su-gmember', ...(i === g.length - 1 ? ['su-glast'] : []));
+        if (g.length > 1) tr.classList.add('su-grouped');
         if (!nameTd) return;
         if (!info) nameTd.textContent = '';
-        else if (i === 0) nameTd.innerHTML = `<span class="su-name">${esc(info.userName)}${g.length > 1 ? ` <span class="su-cnt">${g.length}× in My Work</span>` : ''}</span>`;
-        else nameTd.innerHTML = '<span class="su-same">↳ same requester</span>';
+        else if (i === 0) nameTd.innerHTML = `<span class="su-name">${esc(info.userName)}${g.length > 1 ? ` <span class="su-cnt">· ${g.length} tickets</span>` : ''}</span>`;
+        else nameTd.innerHTML = `<span class="su-name su-same" title="Same requester as the row above">${esc(info.userName)}</span>`;
       });
 
       const cell = nameCells.get(first) || first.querySelector('td');

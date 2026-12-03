@@ -11,7 +11,7 @@ In the configured list widget:
 | Feature | Description |
 |---|---|
 | **"Requested by" column** | Adds a column with the customer user of every row. The field depends on the ticket type (INC → Caller, WOT → Contact, SCTASK → RITM "Requested for", CS → Contact). |
-| **Grouping** | Rows with the same requester are moved next to each other and framed in blue. The first row shows a `2× in My Work` badge; the others show `↳ same requester`. |
+| **Grouping** | Rows with the same requester are moved next to each other and share a light background with a thin blue line on the left. The first row shows `· 2 tickets` after the name; the following rows repeat the name in grey. |
 | **Expand button** | Shown next to the requester's name only when they have other open tickets, e.g. `▸ 3 more · 1 in other group`. Hover it for a quick list; click it to see that person's **other open INC / WOT / SCTASK** right below the row(s). |
 | **Expanded panel** | Two labelled sections: 🟩 **In my groups** (your assignment groups, or assigned to you, tagged `mine`) and ⬜ **Other groups**. Each ticket shows a type tag (INC / WOT / SCTASK), link, state, group, assignee (🟧 **Unassigned** stands out in orange) and age since opening (hover for exact dates). |
 | **Compact rows** | The Account column stays on one line, cut with "…" (full name on hover). |
@@ -156,7 +156,7 @@ Maximum tickets fetched per table per requester (default `50`).
 
 ### [B8] `COLORS`
 
-Hex colours for the *In my groups* section (green), the *Other groups* section (grey-blue), the *Unassigned* text (orange) and the grouping frame + button (blue).
+Hex colours for the *In my groups* section (green), the *Other groups* section (grey-blue), the *Unassigned* text (orange), the button + panel accent (blue), and the background (`groupBg`) and left line (`groupAccent`) of grouped rows.
 
 ---
 
@@ -180,6 +180,7 @@ Hex colours for the *In my groups* section (green), the *Other groups* section (
 
 | Version | Changes |
 |---|---|
+| 1.6.1 | Lighter grouping: same-requester rows share a soft background and thin left line instead of a framed block; `· N tickets` after the name, name repeated in grey on the following rows. New colours `groupBg`, `groupAccent`. |
 | 1.6.0 | Button moved under the requester's name and hidden when there's nothing else open; readable label (`▸ 3 more · 1 in other group`) with a hover list; Account kept on one line (`ONE_LINE_COLUMNS`); expanded panel split into *In my groups* / *Other groups* sections with type tag, age and orange *Unassigned*. |
 | 1.5.3 | `@updateURL` / `@downloadURL` added. |
 | 1.5.2 | `@match` without `$` so Tampermonkey injects into the dashboard frame; `[same-user] loaded` console message. |
